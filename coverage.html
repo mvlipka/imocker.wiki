@@ -1,0 +1,282 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+		<title>imocker: Go Coverage Report</title>
+		<style>
+			body {
+				background: black;
+				color: rgb(80, 80, 80);
+			}
+			body, pre, #legend span {
+				font-family: Menlo, monospace;
+				font-weight: bold;
+			}
+			#topbar {
+				background: black;
+				position: fixed;
+				top: 0; left: 0; right: 0;
+				height: 42px;
+				border-bottom: 1px solid rgb(80, 80, 80);
+			}
+			#content {
+				margin-top: 50px;
+			}
+			#nav, #legend {
+				float: left;
+				margin-left: 10px;
+			}
+			#legend {
+				margin-top: 12px;
+			}
+			#nav {
+				margin-top: 10px;
+			}
+			#legend span {
+				margin: 0 5px;
+			}
+			.cov0 { color: rgb(192, 0, 0) }
+.cov1 { color: rgb(128, 128, 128) }
+.cov2 { color: rgb(116, 140, 131) }
+.cov3 { color: rgb(104, 152, 134) }
+.cov4 { color: rgb(92, 164, 137) }
+.cov5 { color: rgb(80, 176, 140) }
+.cov6 { color: rgb(68, 188, 143) }
+.cov7 { color: rgb(56, 200, 146) }
+.cov8 { color: rgb(44, 212, 149) }
+.cov9 { color: rgb(32, 224, 152) }
+.cov10 { color: rgb(20, 236, 155) }
+
+		</style>
+	</head>
+	<body>
+		<div id="topbar">
+			<div id="nav">
+				<select id="files">
+				
+				<option value="file0">github.com/mvlipka/imocker/imocker/generate.go (84.1%)</option>
+				
+				<option value="file1">github.com/mvlipka/imocker/imocker/templates.go (100.0%)</option>
+				
+				</select>
+			</div>
+			<div id="legend">
+				<span>not tracked</span>
+			
+				<span class="cov0">not covered</span>
+				<span class="cov8">covered</span>
+			
+			</div>
+		</div>
+		<div id="content">
+		
+		<pre class="file" id="file0" style="display: none">package imocker
+
+import (
+        "bytes"
+        "fmt"
+        "go/ast"
+        "go/parser"
+        "go/token"
+        "io"
+        "text/template"
+)
+
+// Mock describes an interface and its methods which will be used to generate a mock structure
+type Mock struct {
+        Package string
+        Name    string
+        Methods map[string]Method
+}
+
+// Method describes a method's parameters and return values
+type Method struct {
+        NamedParams    []NamedParam
+        NamedReturns   []NamedParam
+        UnNamedParams  []string
+        UnNamedReturns []string
+}
+
+// NamedParam describes a parameter or return value's variable name and type definition as a string
+type NamedParam struct {
+        Name string
+        Type string
+}
+
+// ParseMock reads a Go source file and builds a Mock object through parsing the file's AST
+func ParseMock(reader io.Reader) ([]Mock, error) <span class="cov8" title="1">{
+        src, err := io.ReadAll(reader)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("error reading from Reader: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">fset := token.NewFileSet()
+
+        f, err := parser.ParseFile(fset, "", src, parser.ParseComments)
+        if err != nil </span><span class="cov0" title="0">{
+                return nil, fmt.Errorf("error parsing source: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">mocks := make([]Mock, 0)
+        packageName := f.Name.Name
+
+        // Build up mock objects
+        for name, obj := range f.Scope.Objects </span><span class="cov8" title="1">{
+
+                // check if token is `type`
+                switch declType := obj.Decl.(type) </span>{
+                case *ast.TypeSpec:<span class="cov8" title="1">
+
+                        // Check for an interface else continue
+                        switch typ := declType.Type.(type) </span>{
+                        case *ast.InterfaceType:<span class="cov8" title="1">
+                                mock := Mock{
+                                        Package: packageName,
+                                        Name:    name,
+                                        Methods: make(map[string]Method),
+                                }
+
+                                for _, method := range typ.Methods.List </span><span class="cov8" title="1">{
+
+                                        // Check for a method else continue
+                                        switch methodTyp := method.Type.(type) </span>{
+                                        case *ast.FuncType:<span class="cov8" title="1">
+                                                mockMethod := Method{
+                                                        NamedParams:    make([]NamedParam, 0),
+                                                        NamedReturns:   make([]NamedParam, 0),
+                                                        UnNamedParams:  make([]string, 0),
+                                                        UnNamedReturns: make([]string, 0),
+                                                }
+
+                                                for _, param := range methodTyp.Params.List </span><span class="cov8" title="1">{
+
+                                                        // Check for parameters types else continue
+                                                        switch paramTyp := param.Type.(type) </span>{
+                                                        case *ast.Ident:<span class="cov8" title="1">
+                                                                if len(param.Names) &gt; 0 </span><span class="cov8" title="1">{
+                                                                        mockMethod.NamedParams = append(mockMethod.NamedParams, NamedParam{
+                                                                                Name: param.Names[0].Name,
+                                                                                Type: paramTyp.Name,
+                                                                        })
+                                                                }</span> else<span class="cov0" title="0"> {
+                                                                        mockMethod.UnNamedParams = append(mockMethod.UnNamedParams, paramTyp.Name)
+                                                                }</span>
+                                                                <span class="cov8" title="1">break</span>
+                                                        default:<span class="cov0" title="0">
+                                                                continue</span>
+                                                        }
+                                                }
+
+                                                <span class="cov8" title="1">for _, ret := range methodTyp.Results.List </span><span class="cov8" title="1">{
+
+                                                        // Check for return types else continue
+                                                        switch retTyp := ret.Type.(type) </span>{
+                                                        case *ast.Ident:<span class="cov8" title="1">
+                                                                if len(ret.Names) &gt; 0 </span><span class="cov8" title="1">{
+                                                                        mockMethod.NamedReturns = append(mockMethod.NamedReturns, NamedParam{
+                                                                                Name: ret.Names[0].Name,
+                                                                                Type: retTyp.Name,
+                                                                        })
+                                                                }</span> else<span class="cov8" title="1"> {
+                                                                        mockMethod.UnNamedReturns = append(mockMethod.UnNamedReturns, retTyp.Name)
+                                                                }</span>
+                                                                <span class="cov8" title="1">break</span>
+                                                        default:<span class="cov0" title="0">
+                                                                continue</span>
+                                                        }
+                                                }
+
+                                                // Add the method to the mock
+                                                <span class="cov8" title="1">mock.Methods[method.Names[0].Name] = mockMethod
+                                                break</span>
+                                        default:<span class="cov0" title="0">
+                                                continue</span>
+                                        }
+                                }
+
+                                <span class="cov8" title="1">mocks = append(mocks, mock)
+                                break</span>
+                        default:<span class="cov8" title="1">
+                                continue</span>
+                        }
+                default:<span class="cov8" title="1">
+                        continue</span>
+                }
+        }
+
+        <span class="cov8" title="1">return mocks, nil</span>
+}
+
+// GenerateTemplate compiles the template and generates a mock
+func GenerateTemplate(mock Mock) (string, error) <span class="cov8" title="1">{
+        t := template.Must(template.New("mock").Funcs(templateHelpers).Parse(mockTemplate))
+
+        buf := bytes.NewBufferString("")
+
+        err := t.Execute(buf, mock)
+        if err != nil </span><span class="cov0" title="0">{
+                return "", fmt.Errorf("error executing mock template: %w", err)
+        }</span>
+
+        <span class="cov8" title="1">return buf.String(), nil</span>
+}
+</pre>
+		
+		<pre class="file" id="file1" style="display: none">package imocker
+
+import "text/template"
+
+var templateHelpers = template.FuncMap{
+        "isLastElement": func(i int, len int) bool <span class="cov8" title="1">{
+                return i+1 == len
+        }</span>,
+}
+
+const mockTemplate = `
+package {{$.Package}}
+
+type Mock{{$.Name}} struct {
+        {{range $methodName, $method := .Methods}}
+        Test{{$methodName}} func({{range $paramIndex, $param := $method.NamedParams}}{{$param.Name}} {{$param.Type}}{{if not (isLastElement $paramIndex (len $method.NamedParams))}},{{end}}{{end}}) ({{if .UnNamedReturns}}{{range $retIndex, $ret := $method.UnNamedReturns}}{{$ret}}{{if not (isLastElement $retIndex (len $method.UnNamedReturns))}},{{end}}{{end}}{{else}}{{range $retIndex, $ret := .NamedReturns}}{{$ret.Name}} {{$ret.Type}}{{end}}{{end}})
+        {{end}}
+}
+
+{{range $methodName, $method := .Methods}}
+        func (m *Mock{{$.Name}}) {{$methodName}}({{range $paramIndex, $param := $method.NamedParams}}{{$param.Name}} {{$param.Type}}{{if not (isLastElement $paramIndex (len $method.NamedParams))}}, {{end}}{{end}}) ({{if .UnNamedReturns}}{{range $retIndex, $ret := $method.UnNamedReturns}}{{$ret}}{{if not (isLastElement $retIndex (len $method.UnNamedReturns))}},{{end}}{{end}}{{else}}{{range $retIndex, $ret := .NamedReturns}}{{$ret.Name}} {{$ret.Type}}{{if not (isLastElement $retIndex (len $method.NamedReturns))}},{{end}}{{end}}{{end}}) {
+                        return m.Test{{$methodName}}({{range $paramIndex, $param := $method.NamedParams}}{{$param.Name}}{{if not (isLastElement $paramIndex (len $method.NamedParams))}}, {{end}}{{end}})
+        }
+{{end}}
+`
+</pre>
+		
+		</div>
+	</body>
+	<script>
+	(function() {
+		var files = document.getElementById('files');
+		var visible;
+		files.addEventListener('change', onChange, false);
+		function select(part) {
+			if (visible)
+				visible.style.display = 'none';
+			visible = document.getElementById(part);
+			if (!visible)
+				return;
+			files.value = part;
+			visible.style.display = 'block';
+			location.hash = part;
+		}
+		function onChange() {
+			select(files.value);
+			window.scrollTo(0, 0);
+		}
+		if (location.hash != "") {
+			select(location.hash.substr(1));
+		}
+		if (!visible) {
+			select("file0");
+		}
+	})();
+	</script>
+</html>
