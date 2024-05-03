@@ -55,7 +55,7 @@
 			<div id="nav">
 				<select id="files">
 				
-				<option value="file0">github.com/mvlipka/imocker/imocker/generate.go (84.1%)</option>
+				<option value="file0">github.com/mvlipka/imocker/imocker/generate.go (82.6%)</option>
 				
 				<option value="file1">github.com/mvlipka/imocker/imocker/templates.go (100.0%)</option>
 				
@@ -140,7 +140,7 @@ func ParseMock(reader io.Reader) ([]Mock, error) <span class="cov8" title="1">{
                                 for _, method := range typ.Methods.List </span><span class="cov8" title="1">{
 
                                         // Check for a method else continue
-                                        switch methodTyp := method.Type.(type) </span>{
+                                        switch methodType := method.Type.(type) </span>{
                                         case *ast.FuncType:<span class="cov8" title="1">
                                                 mockMethod := Method{
                                                         NamedParams:    make([]NamedParam, 0),
@@ -149,7 +149,7 @@ func ParseMock(reader io.Reader) ([]Mock, error) <span class="cov8" title="1">{
                                                         UnNamedReturns: make([]string, 0),
                                                 }
 
-                                                for _, param := range methodTyp.Params.List </span><span class="cov8" title="1">{
+                                                for _, param := range methodType.Params.List </span><span class="cov8" title="1">{
 
                                                         // Check for parameters types else continue
                                                         switch paramTyp := param.Type.(type) </span>{
@@ -168,7 +168,12 @@ func ParseMock(reader io.Reader) ([]Mock, error) <span class="cov8" title="1">{
                                                         }
                                                 }
 
-                                                <span class="cov8" title="1">for _, ret := range methodTyp.Results.List </span><span class="cov8" title="1">{
+                                                // Skip interfaces with no expected return values
+                                                <span class="cov8" title="1">if methodType.Results == nil || methodType.Results.List == nil </span><span class="cov0" title="0">{
+                                                        continue</span>
+                                                }
+
+                                                <span class="cov8" title="1">for _, ret := range methodType.Results.List </span><span class="cov8" title="1">{
 
                                                         // Check for return types else continue
                                                         switch retTyp := ret.Type.(type) </span>{
